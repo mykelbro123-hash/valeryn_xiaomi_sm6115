@@ -1,4 +1,4 @@
-name: Build Valeryn KSU-Next
+name: Build Valeryn KSU
 
 on:
   push:
@@ -18,66 +18,35 @@ jobs:
       - name: Install Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev libelf-dev python3 zip unzip wget gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
+          sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev libelf-dev python3 zip unzip
 
       - name: Setup Clang
         run: |
           mkdir -p clang
-          CLANG_URL=$(echo "aHR0cHM6Ly9naXRodWIuY29tL1p5Q3JvbWVyWi9DbGFuZy9yZWxlYXNlcy9kb3dubG9hZC8xOS4wLjBnaXQtMjAyNDA0MjktcmVsZWFzZS9DbGFuZy0xOS4wLjBnaXQtMjAyNDA0MjkudGFyLmd6" | base64 -d)
+          CLANG_URL=$(echo "aHR0cHM6Ly9naXRodWIuY29tL1p5Y3JvbWVyWkQvQ2xhbmcvcmVsZWFzZXMvZG93bmxvYWQvMTkuMC4wLTIwMjQwNzA5L1p5Y3JvbWVyLUNsYW5nLTE5LjAuMC0yMDI0MDcwOS50YXIuZ3o=" | base64 -d)
           wget -q "$CLANG_URL" -O clang.tar.gz
           tar -xzf clang.tar.gz -C clang && rm clang.tar.gz
 
-      - name: Integrate KernelSU-Next
+      - name: Integrate KernelSU
         run: |
-          KSU_URL=$(echo "aHR0cHM6Ly9yYXcuZ2l0aHVidXNlcmNvbnRlbnQuY29tL0tlcm5lbFNVLU5leHQvS2VybmVsU1UtTmV4dC9uZXh0L2tlcm5lbC9zZXR1cC5zaA==" | base64 -d)
-          curl -LSs "$KSU_URL" | bash -s next
+          curl -LSs "https://githubusercontent.com" | bash -s v0.9.5
 
       - name: Build Kernel
         run: |
           export PATH="$PWD/clang/bin:$PATH"
-          export ARCH=arm64
-          export SUBARCH=arm64
-
-          if [ -f "arch/arm64/configs/vendor/citrus_defconfig" ]; then
-            DEFCONFIG="vendor/citrus_defconfig"
-          elif [ -f "arch/arm64/configs/citrus_defconfig" ]; then
-            DEFCONFIG="citrus_defconfig"
-          elif [ -f "arch/arm64/configs/vendor/chime_defconfig" ]; then
-            DEFCONFIG="vendor/chime_defconfig"
-          elif [ -f "arch/arm64/configs/vendor/bengal-perf_defconfig" ]; then
-            DEFCONFIG="vendor/bengal-perf_defconfig"
-          else
-            echo "Daftar defconfig yang tersedia:"
-            find arch/arm64/configs -type f
-            exit 1
-          fi
-
-          echo "Menggunakan defconfig: $DEFCONFIG"
-          ARGS="O=out ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- LLVM=1 LLVM_IAS=1"
-
-          make $ARGS $DEFCONFIG
-
-          scripts/config --file out/.config \
-            -e CONFIG_KSU \
-            -e CONFIG_KPROBES \
-            -e CONFIG_HAVE_KPROBES \
-            -e CONFIG_KPROBE_EVENTS \
-            -e CONFIG_OVERLAY_FS
-
-          make -j$(nproc --all) $ARGS
+          make O=out ARCH=arm64 vendor/bengal-perf_defconfig
+          make -j$(nproc --all) O=out ARCH=arm64 CC=clang CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- LLVM=1 LLVM_IAS=1 Image.gz-dtb dtbo.img
 
       - name: Package AnyKernel3
         run: |
-          AK3_URL=$(echo "aHR0cHM6Ly9naXRodWIuY29tL29zbTBzaXMvQW55S2VybmVsMy5naXQ=" | base64 -d)
-          git clone --depth=1 "$AK3_URL" AnyKernel3
-          cp out/arch/arm64/boot/Image.gz-dtb AnyKernel3/ 2>/dev/null || cp out/arch/arm64/boot/Image.gz AnyKernel3/ 2>/dev/null || cp out/arch/arm64/boot/Image AnyKernel3/
-          cp out/arch/arm64/boot/dtbo.img AnyKernel3/ 2>/dev/null || true
+          git clone --depth=1 https://github.com -b master AnyKernel3
+          cp out/arch/arm64/boot/Image.gz-dtb AnyKernel3/
+          cp out/arch/arm64/boot/dtbo.img AnyKernel3/
           cd AnyKernel3
-          zip -r9 ../Valeryn-POCOM3-KSU-Next.zip * -x .git README.md *placeholder
+          zip -r9 ../Valeryn-SM6115-KSU.zip * -x .git README.md *placeholder
 
       - name: Upload Kernel Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Valeryn-POCOM3-KSU-Next
-          path: Valeryn-POCOM3-KSU-Next.zip
-          
+          name: Valeryn-SM6115-KSU
+          path: Valeryn-SM6115-KSU.zip
