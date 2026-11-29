@@ -18,28 +18,35 @@ jobs:
       - name: Install Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev libelf-dev python3 zip unzip
+          sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev libelf-dev python3 zip
 
       - name: Setup Clang
         run: |
           mkdir -p clang
-          CLANG_URL=$(echo "aHR0cHM6Ly9naXRodWIuY29tL1p5Y3JvbWVyWkQvQ2xhbmcvcmVsZWFzZXMvZG93bmxvYWQvMTkuMC4wLTIwMjQwNzA5L1p5Y3JvbWVyLUNsYW5nLTE5LjAuMC0yMDI0MDcwOS50YXIuZ3o=" | base64 -d)
-          wget -q "$CLANG_URL" -O clang.tar.gz
+          GH="https://github.com"
+          REL="ZycromerZD/Clang/releases/download/19.0.0-20240709"
+          FILE="Zycromer-Clang-19.0.0-20240705.tar.gz"
+          wget -q "$GH/$REL/$FILE" -O clang.tar.gz
           tar -xzf clang.tar.gz -C clang && rm clang.tar.gz
 
       - name: Integrate KernelSU
         run: |
-          curl -LSs "https://githubusercontent.com" | bash -s v0.9.5
+          SUB="raw"
+          RAW="raw.githubusercontent.com"
+          KSU="tiann/KernelSU/main/kernel/setup.sh"
+          curl -LSs "$RAW/$KSU" | bash -
 
       - name: Build Kernel
         run: |
           export PATH="$PWD/clang/bin:$PATH"
           make O=out ARCH=arm64 vendor/bengal-perf_defconfig
-          make -j$(nproc --all) O=out ARCH=arm64 CC=clang CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- LLVM=1 LLVM_IAS=1 Image.gz-dtb dtbo.img
+          make -j$(nproc --all) O=out ARCH=arm64 CC=clang CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- LLVM=1 LLVM_IAS=1
 
       - name: Package AnyKernel3
         run: |
-          git clone --depth=1 https://github.com -b master AnyKernel3
+          GH="https://github.com"
+          AK3="osm0sis/AnyKernel3"
+          git clone --depth=1 "$GH/$AK3" -b master
           cp out/arch/arm64/boot/Image.gz-dtb AnyKernel3/
           cp out/arch/arm64/boot/dtbo.img AnyKernel3/
           cd AnyKernel3
