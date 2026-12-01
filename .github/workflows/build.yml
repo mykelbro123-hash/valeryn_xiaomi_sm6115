@@ -1,22 +1,22 @@
-name: Build Citrus OC
+name: build
 on: [push]
 jobs:
   build:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Setup Proton Clang
         run: |
           git clone --depth=1 https://github.com/kdrag0n/proton-clang clang
-          echo "$(pwd)/clang/bin" >> $GITHUB_PATH
       - name: Build Gacor
         run: |
-          rm -rf out
-          make ARCH=arm64 O=out CC=clang LLVM=1 LLVM_IAS=0 CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- citrus_defconfig
-          ./scripts/config --file out/.config -d COMPAT_VDSO
-          make ARCH=arm64 O=out CC=clang LLVM=1 LLVM_IAS=0 CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- olddefconfig
-          make ARCH=arm64 O=out CC=clang LLVM=1 LLVM_IAS=0 CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- -j4 Image.gz
+          export PATH=$PWD/clang/bin:$PATH
+          export ARCH=arm64
+          export SUBARCH=arm64
+          mkdir -p out
+          make O=out ARCH=arm64 citrus_defconfig
+          make -j$(nproc --all) O=out ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- LLVM=1 LLVM_IAS=1
       - uses: actions/upload-artifact@v4
         with:
-          name: Image-OC-2.4GHz-GACOR
-          path: out/arch/arm64/boot/Image.gz
+          name: Image-gz-dtb
+          path: out/arch/arm64/boot/Image.gz-dtb
